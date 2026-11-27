@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#f8fafc"/>
+  <circle cx="1035" cy="95" r="260" fill="#dbeafe"/>
+  <rect x="85" y="85" width="1030" height="460" rx="38" fill="#fff" stroke="#e2e8f0" stroke-width="3"/>
+  <rect x="135" y="150" width="72" height="72" rx="18" fill="#0f172a"/>
+  <path d="M159 186h24M171 174v24" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+  <text x="230" y="195" font-family="Arial, sans-serif" font-size="44" font-weight="700" fill="#0f172a">MyTakeHome PH</text>
+  <text x="135" y="300" font-family="Arial, sans-serif" font-size="64" font-weight="700" fill="#0f172a">Know what reaches</text>
+  <text x="135" y="370" font-family="Arial, sans-serif" font-size="64" font-weight="700" fill="#0f172a">your pocket.</text>
+  <text x="135" y="445" font-family="Arial, sans-serif" font-size="28" fill="#64748b">Philippine salary, SSS, PhilHealth, Pag-IBIG, and BIR calculator</text>
+</svg>

@@ -1,0 +1,29 @@
+{
+  "sources": [
+    {
+      "agency": "BIR",
+      "name": "Withholding tax information",
+      "url": "https://www.bir.gov.ph/index.php/tax-information/withholding-tax.html"
+    },
+    {
+      "agency": "SSS",
+      "name": "SSS contribution table",
+      "url": "https://www.sss.gov.ph/sss-contribution-table/"
+    },
+    {
+      "agency": "GSIS",
+      "name": "GSIS official website",
+      "url": "https://www.gsis.gov.ph/"
+    },
+    {
+      "agency": "PhilHealth",
+      "name": "PhilHealth circular directory",
+      "url": "https://www.philhealth.gov.ph/circulars/"
+    },
+    {
+      "agency": "Pag-IBIG",
+      "name": "Pag-IBIG Fund official website",
+      "url": "https://www.pagibigfund.gov.ph/"
+    }
+  ]
+}
