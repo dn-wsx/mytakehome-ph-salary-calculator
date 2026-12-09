@@ -5,7 +5,7 @@ import type { SalaryFormValues } from '@/utils/salarySchema'
 import { CombinedAllowancesCard } from './CombinedAllowancesCard'
 
 function Harness() {
-  const { control, register } = useForm<SalaryFormValues>({
+  const { control } = useForm<SalaryFormValues>({
     defaultValues: {
       grossMonthlySalary: '50000',
       employmentType: 'private',
@@ -30,7 +30,7 @@ function Harness() {
     <CombinedAllowancesCard
       taxableAllowances={taxable}
       nonTaxableAllowances={nonTaxable}
-      register={register}
+      control={control}
     />
   )
 }
@@ -43,6 +43,8 @@ describe('CombinedAllowancesCard', () => {
     expect(screen.getByText('Non-Taxable / De Minimis')).toBeInTheDocument()
     expect(screen.getByText('Taxable Allowances')).toBeInTheDocument()
     expect(screen.queryByPlaceholderText('Allowance name')).not.toBeInTheDocument()
+    expect(screen.getByDisplayValue('2,000')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('3,000')).toBeInTheDocument()
   })
 
   it('adds each allowance type independently', () => {

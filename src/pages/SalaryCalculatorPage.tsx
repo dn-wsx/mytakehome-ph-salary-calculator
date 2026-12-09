@@ -13,8 +13,8 @@ import { PeriodResults } from '@/components/PeriodResults'
 import { SalaryBreakdown } from '@/components/SalaryBreakdown'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { MoneyInput } from '@/components/ui/money-input'
 
 function formatRatesUpdated(effectiveDate: string): string {
   const date = new Date(`${effectiveDate}T00:00:00Z`)
@@ -189,13 +189,13 @@ export function SalaryCalculatorPage() {
                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-base font-semibold text-slate-400">
                   ₱
                 </span>
-                <Input
+                <MoneyInput
                   id="grossMonthlySalary"
-                  inputMode="decimal"
+                  control={form.control}
+                  name="grossMonthlySalary"
                   className="h-14 pl-9 pr-4 text-xl font-semibold tabular-nums"
                   placeholder="50,000"
-                  aria-invalid={Boolean(form.formState.errors.grossMonthlySalary)}
-                  {...form.register('grossMonthlySalary')}
+                  ariaInvalid={Boolean(form.formState.errors.grossMonthlySalary)}
                 />
               </div>
               {form.formState.errors.grossMonthlySalary ? (
@@ -212,7 +212,7 @@ export function SalaryCalculatorPage() {
             <CombinedAllowancesCard
               taxableAllowances={taxableAllowances}
               nonTaxableAllowances={nonTaxableAllowances}
-              register={form.register}
+              control={form.control}
             />
           </form>
 

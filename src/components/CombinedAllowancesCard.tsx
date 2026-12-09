@@ -1,11 +1,13 @@
 import { Plus, Trash2 } from 'lucide-react'
 import type {
+  Control,
+  FieldPath,
   UseFieldArrayAppend,
   UseFieldArrayRemove,
   UseFieldArrayReturn,
-  UseFormRegister,
 } from 'react-hook-form'
 import type { SalaryFormValues } from '@/utils/salarySchema'
+import { MoneyInput } from '@/components/ui/money-input'
 
 type AllowanceCategory =
   | 'taxableAllowances'
@@ -14,7 +16,7 @@ type AllowanceCategory =
 interface CombinedAllowancesCardProps {
   readonly taxableAllowances: UseFieldArrayReturn<SalaryFormValues, 'taxableAllowances'>
   readonly nonTaxableAllowances: UseFieldArrayReturn<SalaryFormValues, 'nonTaxableAllowances'>
-  readonly register: UseFormRegister<SalaryFormValues>
+  readonly control: Control<SalaryFormValues>
 }
 
 function createAllowanceId(category: AllowanceCategory): string {
@@ -30,7 +32,7 @@ interface AllowanceGroupProps {
   readonly addLabel: string
   readonly category: AllowanceCategory
   readonly fields: readonly { readonly id: string }[]
-  readonly register: UseFormRegister<SalaryFormValues>
+  readonly control: Control<SalaryFormValues>
   readonly append: UseFieldArrayAppend<SalaryFormValues, AllowanceCategory>
   readonly remove: UseFieldArrayRemove
   readonly divided?: boolean
@@ -42,7 +44,7 @@ function AllowanceGroup(props: Readonly<AllowanceGroupProps>) {
     addLabel,
     category,
     fields,
-    register,
+    control,
     append,
     remove,
     divided = false,
@@ -73,12 +75,12 @@ function AllowanceGroup(props: Readonly<AllowanceGroupProps>) {
               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-500">
                 ₱
               </span>
-              <input
+              <MoneyInput
                 id={`${category}-${index}-amount`}
+                control={control}
+                name={`${category}.${index}.amount` as FieldPath<SalaryFormValues>}
                 className="h-11 w-full rounded-xl border border-slate-200 bg-white pl-8 pr-3 text-right text-sm tabular-nums text-slate-950 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
-                inputMode="decimal"
                 placeholder="0.00"
-                {...register(`${category}.${index}.amount`)}
               />
             </div>
 
@@ -115,7 +117,7 @@ export function CombinedAllowancesCard(props: Readonly<CombinedAllowancesCardPro
   const {
     taxableAllowances,
     nonTaxableAllowances,
-    register,
+    control,
   } = props
 
   return (
@@ -134,7 +136,7 @@ export function CombinedAllowancesCard(props: Readonly<CombinedAllowancesCardPro
         addLabel="Add non-taxable allowance"
         category="nonTaxableAllowances"
         fields={nonTaxableAllowances.fields}
-        register={register}
+        control={control}
         append={nonTaxableAllowances.append}
         remove={nonTaxableAllowances.remove}
       />
@@ -145,7 +147,7 @@ export function CombinedAllowancesCard(props: Readonly<CombinedAllowancesCardPro
           addLabel="Add taxable allowance"
           category="taxableAllowances"
           fields={taxableAllowances.fields}
-          register={register}
+          control={control}
           append={taxableAllowances.append}
           remove={taxableAllowances.remove}
           divided
