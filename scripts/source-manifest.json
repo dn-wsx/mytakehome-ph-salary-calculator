@@ -3,27 +3,56 @@
     {
       "agency": "BIR",
       "name": "Withholding tax information",
-      "url": "https://www.bir.gov.ph/index.php/tax-information/withholding-tax.html"
+      "url": "https://www.bir.gov.ph/tax-info-details",
+      "extractable": false,
+      "hashable": false
     },
     {
       "agency": "SSS",
       "name": "SSS contribution table",
-      "url": "https://www.sss.gov.ph/sss-contribution-table/"
+      "url": "https://www.sss.gov.ph/wp-content/uploads/2024/12/Cir-2024-006-Employers-scaled.jpg",
+      "extractable": false,
+      "hashable": true
     },
     {
       "agency": "GSIS",
       "name": "GSIS official website",
-      "url": "https://www.gsis.gov.ph/"
+      "url": "https://www.gsis.gov.ph/",
+      "extractable": false,
+      "hashable": false
     },
     {
       "agency": "PhilHealth",
       "name": "PhilHealth circular directory",
-      "url": "https://www.philhealth.gov.ph/circulars/"
+      "url": "https://www.philhealth.gov.ph/circulars/",
+      "extractable": false,
+      "hashable": false
     },
     {
       "agency": "Pag-IBIG",
       "name": "Pag-IBIG Fund official website",
-      "url": "https://www.pagibigfund.gov.ph/"
+      "url": "https://www.pagibigfund.gov.ph/",
+      "extractable": false,
+      "hashable": false
     }
-  ]
+  ],
+  "fallbackProvider": {
+    "name": "govph-contributions",
+    "repository": "jkrmarmol/govph-contributions",
+    "ref": "main",
+    "license": "MIT",
+    "datasets": {
+      "sss": {
+        "directory": "src/data/sss",
+        "pattern": "^sss_(\\d{4})\\.json$"
+      },
+      "philHealth": {
+        "path": "src/data/philhealth/philhealth.json"
+      },
+      "pagIbig": {
+        "directory": "src/data/pagibig",
+        "pattern": "^pagibig_(\\d{4})\\.json$"
+      }
+    }
+  }
 }

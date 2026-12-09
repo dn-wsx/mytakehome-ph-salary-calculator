@@ -1,3 +1,38 @@
 {
-  "sources": {}
+  "sources": {
+    "https://www.bir.gov.ph/tax-info-details": "d4e6f863674758c9c83bf17f3b9de5b9d14dcb957b52e0fcce12b08553fcf89b",
+    "https://www.sss.gov.ph/wp-content/uploads/2024/12/Cir-2024-006-Employers-scaled.jpg": "40d94c495166faea45196c151c838ec4f6263d32d77128421edab95e611014b0",
+    "https://www.philhealth.gov.ph/circulars/": "6d04e8612acfca175eb88c667325cba4f996a2416a1142f3bc856206aa38fcad",
+    "https://raw.githubusercontent.com/jkrmarmol/govph-contributions/c8268c4d27e6b61187f91e1ad5c39e24cca86173/src/data/sss/sss_2025.json": "29e67d7fad7eb2be03e1505a7b80ac1ff025c5e75bdba78a3fd514f9fe263da7",
+    "https://raw.githubusercontent.com/jkrmarmol/govph-contributions/c8268c4d27e6b61187f91e1ad5c39e24cca86173/src/data/philhealth/philhealth.json": "4282ce40d875014849d7a3ab28e9394dc8dd3e2144d8754f745c77f109583fe3",
+    "https://raw.githubusercontent.com/jkrmarmol/govph-contributions/c8268c4d27e6b61187f91e1ad5c39e24cca86173/src/data/pagibig/pagibig_2025.json": "5d7cf6ee7abc90bbfeb31ac8dd143d694a4e5d5099943706d9e00b7743730923",
+    "fallback-provider-revision": "c8268c4d27e6b61187f91e1ad5c39e24cca86173"
+  },
+  "degradedOfficialSources": [
+    {
+      "agency": "BIR",
+      "url": "https://www.bir.gov.ph/tax-info-details",
+      "reason": "official page is monitor-only; structured rules are unavailable"
+    },
+    {
+      "agency": "SSS",
+      "url": "https://www.sss.gov.ph/wp-content/uploads/2024/12/Cir-2024-006-Employers-scaled.jpg",
+      "reason": "official page is monitor-only; structured rules are unavailable"
+    },
+    {
+      "agency": "GSIS",
+      "url": "https://www.gsis.gov.ph/",
+      "reason": "official page is bot-protected or blocked"
+    },
+    {
+      "agency": "PhilHealth",
+      "url": "https://www.philhealth.gov.ph/circulars/",
+      "reason": "official page is monitor-only; structured rules are unavailable"
+    },
+    {
+      "agency": "Pag-IBIG",
+      "url": "https://www.pagibigfund.gov.ph/",
+      "reason": "official page is bot-protected or blocked"
+    }
+  ]
 }

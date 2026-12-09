@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
+  buildAutomaticCandidate,
   detectSourceChanges,
   downloadSourceHashes,
+  parseFallbackPagIbigData,
+  parseFallbackPhilHealthData,
+  parseFallbackSssData,
   publishCandidateDataset,
 } from './payroll-data-update.mjs'
 import {
@@ -25,6 +29,90 @@ describe('payroll source change detection', () => {
     }
 
     expect(detectSourceChanges(previous, next)).toEqual([])
+  })
+
+  describe('fallback payroll parsing', () => {
+    it('parses SSS regular and MPF salary-credit boundaries', () => {
+      const parsed = parseFallbackSssData([
+        {
+          rangeCompensation: { min: 0, max: 5249.99 },
+          contributions: { employee: { regularSS: 250, mpf: null, total: 250 } },
+        },
+        {
+          rangeCompensation: { min: 19750, max: 20249.99 },
+          contributions: { employee: { regularSS: 1000, mpf: null, total: 1000 } },
+        },
+        {
+          rangeCompensation: { min: 20250, max: 20749.99 },
+          contributions: { employee: { regularSS: 1000, mpf: 25, total: 1025 } },
+        },
+        {
+          rangeCompensation: { min: 34750, max: null },
+          contributions: { employee: { regularSS: 1000, mpf: 750, total: 1750 } },
+        },
+      ])
+
+      expect(parsed).toMatchObject({
+        minimumSalaryCredit: '5000',
+        maximumSalaryCredit: '35000',
+        regularSalaryCreditMaximum: '20000',
+        regularEmployeeRate: '0.05',
+        mpfEmployeeRate: '0.05',
+        mpfStartSalaryCredit: '20000',
+      })
+    })
+
+    it('parses PhilHealth and Pag-IBIG rate ceilings', () => {
+      expect(parseFallbackPhilHealthData([{
+        year: [2024, 2025],
+        monthlyBasicSalary: { min: 10000, max: 100000 },
+        premiumRate: 5,
+      }])).toMatchObject({
+        premiumRate: '0.05',
+        minimumMonthlySalary: '10000',
+        maximumMonthlySalary: '100000',
+      })
+
+      expect(parseFallbackPagIbigData([
+        {
+          monthlySalary: { min: 0, max: 1500 },
+          rate: { employee: 1, employer: 2, total: 3 },
+        },
+        {
+          monthlySalary: { min: 1500, max: 10000 },
+          rate: { employee: 2, employer: 2, total: 4 },
+        },
+      ])).toEqual({
+        effectiveDate: '2025-01-01',
+        lowIncomeCeiling: '1500',
+        lowIncomeEmployeeRate: '0.01',
+        standardEmployeeRate: '0.02',
+        maximumMonthlyCompensation: '10000',
+        maximumEmployeeShare: '200',
+      })
+    })
+
+    it('builds a candidate only when parsed payroll data differs', () => {
+      const current = {
+        version: '2026.11.27',
+        previousVersion: null,
+        data: {
+          sss: { rate: '0.05' },
+          philHealth: { rate: '0.05' },
+          pagIbig: { rate: '0.02' },
+        },
+      }
+      const fallback = {
+        data: JSON.parse(JSON.stringify(current.data)),
+      }
+
+      expect(buildAutomaticCandidate(current, fallback)).toBeNull()
+      fallback.data.pagIbig.rate = '0.03'
+      expect(buildAutomaticCandidate(current, fallback)).toMatchObject({
+        previousVersion: null,
+        data: fallback.data,
+      })
+    })
   })
 
   describe('payroll update fail-safe behavior', () => {

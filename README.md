@@ -31,6 +31,12 @@ MyTakeHome PH helps estimate take-home pay from gross monthly salary, taxable al
 - Values are calculated with decimal-safe arithmetic and rounded to the nearest cent.
 - The calculator uses the latest bundled or published government data available.
 
+## Data freshness
+
+Official government sources are checked first. For SSS, PhilHealth, and Pag-IBIG, the updater uses a validated, MIT-licensed structured fallback from `jkrmarmol/govph-contributions` when official pages do not expose an extractable dataset. The exact fallback repository commit is recorded in each published payroll-data version.
+
+If an agency remains unavailable or exposes no structured data, MyTakeHome PH retains the last-known-valid rules and records the degraded source status. Invalid updates never replace production data.
+
 ## Important
 
 MyTakeHome PH is a salary estimate, not a payroll system or tax filing service. Employer policies, benefits, exemptions, and employment circumstances may change the actual amount paid.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fallbackDataset as fallbackData } from '@/data/fallbackData'
+import { payrollFixture as fallbackData } from '@/tests/payrollFixture'
 import {
   calculatePagIbigEmployeeShare,
   calculatePhilHealthEmployeeShare,
@@ -11,8 +11,8 @@ import { calculateWithholdingTax } from './withholdingTax'
 describe('initial official-source fixture regressions', () => {
   it('matches official SSS employee-share boundary fixtures', () => {
     expect(calculateSssEmployeeShare('5250', fallbackData.data.sss).toFixed(2)).toBe('275.00')
-    expect(calculateSssEmployeeShare('20000', fallbackData.data.sss).toFixed(2)).toBe('1200.00')
-    expect(calculateSssEmployeeShare('40000', fallbackData.data.sss).toFixed(2)).toBe('2100.00')
+    expect(calculateSssEmployeeShare('20000', fallbackData.data.sss).toFixed(2)).toBe('1000.00')
+    expect(calculateSssEmployeeShare('40000', fallbackData.data.sss).toFixed(2)).toBe('1750.00')
   })
 
   it('matches PhilHealth floor, midpoint, and ceiling fixtures', () => {
@@ -24,7 +24,7 @@ describe('initial official-source fixture regressions', () => {
   it('matches Pag-IBIG low-income, standard, and ceiling fixtures', () => {
     expect(calculatePagIbigEmployeeShare('1000', fallbackData.data.pagIbig).toFixed(2)).toBe('10.00')
     expect(calculatePagIbigEmployeeShare('3000', fallbackData.data.pagIbig).toFixed(2)).toBe('60.00')
-    expect(calculatePagIbigEmployeeShare('10000', fallbackData.data.pagIbig).toFixed(2)).toBe('100.00')
+    expect(calculatePagIbigEmployeeShare('10000', fallbackData.data.pagIbig).toFixed(2)).toBe('200.00')
   })
 
   it('matches BIR monthly withholding bracket fixtures', () => {
@@ -44,6 +44,6 @@ describe('initial official-source fixture regressions', () => {
       fallbackData,
     )
 
-    expect(result.netPay.toFixed(2)).toBe('41341.67')
+    expect(result.netPay.toFixed(2)).toBe('41591.67')
   })
 })

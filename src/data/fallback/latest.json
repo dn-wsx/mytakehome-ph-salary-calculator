@@ -1,12 +1,12 @@
 {
-  "version": "2026.11.27",
+  "version": "2026.12.10",
   "effectiveDate": "2026-01-01",
-  "publishedAt": "2026-11-27",
+  "publishedAt": "2026-12-10",
   "sources": {
     "bir": {
       "agency": "BIR",
       "name": "BIR withholding tax information",
-      "url": "https://www.bir.gov.ph/index.php/tax-information/withholding-tax.html",
+      "url": "https://www.bir.gov.ph/tax-info-details",
       "effectiveDate": "2023-01-01"
     },
     "sss": {
@@ -34,8 +34,8 @@
       "effectiveDate": "2024-01-01"
     }
   },
-  "changeSummary": "Initial bundled payroll dataset.",
-  "previousVersion": null,
+  "changeSummary": "Updated sss, philHealth, pagIbig from pinned structured fallback data after official structured extraction was unavailable. Fallback revision: c8268c4d27e6b61187f91e1ad5c39e24cca86173.",
+  "previousVersion": "2026.11.27",
   "data": {
     "bir": {
       "effectiveDate": "2023-01-01",
@@ -90,8 +90,9 @@
       "minimumSalaryCredit": "5000",
       "maximumSalaryCredit": "35000",
       "salaryCreditStep": "500",
+      "regularSalaryCreditMaximum": "20000",
       "regularEmployeeRate": "0.05",
-      "mpfEmployeeRate": "0.01",
+      "mpfEmployeeRate": "0.05",
       "mpfStartSalaryCredit": "20000"
     },
     "gsis": {
@@ -99,19 +100,29 @@
       "employeeShareRate": "0.09"
     },
     "philHealth": {
-      "effectiveDate": "2024-01-01",
+      "effectiveDate": "2025-01-01",
       "premiumRate": "0.05",
       "employeeShareRate": "0.50",
       "minimumMonthlySalary": "10000",
       "maximumMonthlySalary": "100000"
     },
     "pagIbig": {
-      "effectiveDate": "2024-01-01",
+      "effectiveDate": "2025-01-01",
       "lowIncomeCeiling": "1500",
       "lowIncomeEmployeeRate": "0.01",
       "standardEmployeeRate": "0.02",
-      "maximumMonthlyCompensation": "5000",
-      "maximumEmployeeShare": "100"
+      "maximumMonthlyCompensation": "10000",
+      "maximumEmployeeShare": "200"
+    }
+  },
+  "fallbackSources": {
+    "provider": "govph-contributions",
+    "repository": "jkrmarmol/govph-contributions",
+    "revision": "c8268c4d27e6b61187f91e1ad5c39e24cca86173",
+    "urls": {
+      "sss": "https://raw.githubusercontent.com/jkrmarmol/govph-contributions/c8268c4d27e6b61187f91e1ad5c39e24cca86173/src/data/sss/sss_2025.json",
+      "philHealth": "https://raw.githubusercontent.com/jkrmarmol/govph-contributions/c8268c4d27e6b61187f91e1ad5c39e24cca86173/src/data/philhealth/philhealth.json",
+      "pagIbig": "https://raw.githubusercontent.com/jkrmarmol/govph-contributions/c8268c4d27e6b61187f91e1ad5c39e24cca86173/src/data/pagibig/pagibig_2025.json"
     }
   }
 }

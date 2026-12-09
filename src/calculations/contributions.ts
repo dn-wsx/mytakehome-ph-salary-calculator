@@ -23,17 +23,22 @@ export function calculateSssEmployeeShare(
 
   const minimum = toDecimal(data.minimumSalaryCredit)
   const maximum = toDecimal(data.maximumSalaryCredit)
+  const regularMaximum = toDecimal(data.regularSalaryCreditMaximum)
   const step = toDecimal(data.salaryCreditStep)
   const steppedCredit = income.dividedBy(step).ceil().times(step)
   const salaryCredit = Decimal.min(Decimal.max(steppedCredit, minimum), maximum)
 
   const regularShare = roundToCent(
-    salaryCredit.times(toDecimal(data.regularEmployeeRate)),
+    Decimal.min(salaryCredit, regularMaximum).times(
+      toDecimal(data.regularEmployeeRate),
+    ),
   )
 
   const mpfStart = toDecimal(data.mpfStartSalaryCredit)
   const mpfShare = salaryCredit.gte(mpfStart)
-    ? roundToCent(salaryCredit.times(toDecimal(data.mpfEmployeeRate)))
+    ? roundToCent(
+      salaryCredit.minus(mpfStart).times(toDecimal(data.mpfEmployeeRate)),
+    )
     : new Decimal(0)
 
   return roundToCent(addMoney(regularShare, mpfShare))

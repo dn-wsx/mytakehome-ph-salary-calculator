@@ -149,7 +149,6 @@ export function validateCandidate(candidate) {
   if (!candidate || typeof candidate !== 'object') {
     return { valid: false, errors: ['Candidate must be a JSON object'] }
   }
-
   const errors = []
   if (!/^\d{4}\.\d{2}\.\d{2}$/.test(candidate.version ?? '')) {
     errors.push('Candidate version must use YYYY.MM.DD')
@@ -182,6 +181,7 @@ export function validateCandidate(candidate) {
     'minimumSalaryCredit',
     'maximumSalaryCredit',
     'salaryCreditStep',
+    'regularSalaryCreditMaximum',
     'regularEmployeeRate',
     'mpfEmployeeRate',
     'mpfStartSalaryCredit',
@@ -205,6 +205,313 @@ export function validateCandidate(candidate) {
   validateBirBrackets(data.bir?.brackets, errors)
 
   return { valid: errors.length === 0, errors }
+}
+
+function nominalSalaryCredit(row, step) {
+  if (row.rangeCompensation.max === null) {
+    return Math.ceil(row.rangeCompensation.min / step) * step
+  }
+
+  return Math.floor(row.rangeCompensation.max / step) * step
+}
+
+export function parseFallbackSssData(rows, year = 2025) {
+  if (!Array.isArray(rows) || rows.length === 0) {
+    throw new Error('Fallback SSS dataset is empty')
+  }
+
+  const step = 500
+  const maxRegularShare = Math.max(
+    ...rows.map((row) => Number(row.contributions?.employee?.regularSS ?? 0)),
+  )
+  const firstRegularMaximum = rows.find(
+    (row) => Number(row.contributions?.employee?.regularSS ?? 0) === maxRegularShare,
+  )
+  const firstMpfRowIndex = rows.findIndex(
+    (row) => row.contributions?.employee?.mpf !== null,
+  )
+  if (!firstRegularMaximum || firstMpfRowIndex < 1) {
+    throw new Error('Fallback SSS dataset is missing regular or MPF boundaries')
+  }
+
+  const minimumSalaryCredit = nominalSalaryCredit(rows[0], step)
+  const maximumSalaryCredit = nominalSalaryCredit(rows.at(-1), step)
+  const regularSalaryCreditMaximum = nominalSalaryCredit(firstRegularMaximum, step)
+  const mpfStartSalaryCredit = nominalSalaryCredit(
+    rows[firstMpfRowIndex - 1],
+    step,
+  )
+  const firstMpfRow = rows[firstMpfRowIndex]
+  const firstMpfCredit = nominalSalaryCredit(firstMpfRow, step)
+  const mpfBase = firstMpfCredit - mpfStartSalaryCredit
+  const regularEmployeeRate = maxRegularShare / regularSalaryCreditMaximum
+  const mpfEmployeeRate = Number(firstMpfRow.contributions.employee.mpf) / mpfBase
+
+  return {
+    effectiveDate: `${year}-01-01`,
+    minimumSalaryCredit: String(minimumSalaryCredit),
+    maximumSalaryCredit: String(maximumSalaryCredit),
+    salaryCreditStep: String(step),
+    regularSalaryCreditMaximum: String(regularSalaryCreditMaximum),
+    regularEmployeeRate: String(regularEmployeeRate),
+    mpfEmployeeRate: String(mpfEmployeeRate),
+    mpfStartSalaryCredit: String(mpfStartSalaryCredit),
+  }
+}
+
+export function parseFallbackPhilHealthData(rows) {
+  const latest = Array.isArray(rows)
+    ? rows.reduce((selected, row) => {
+      const year = Math.max(...(row.year ?? []))
+      if (!selected || year > Math.max(...(selected.year ?? []))) {
+        return row
+      }
+      return selected
+    }, null)
+    : null
+  if (!latest) {
+    throw new Error('Fallback PhilHealth dataset has no effective rule')
+  }
+
+  return {
+    effectiveDate: `${Math.max(...latest.year)}-01-01`,
+    premiumRate: String(latest.premiumRate / 100),
+    employeeShareRate: '0.50',
+    minimumMonthlySalary: String(latest.monthlyBasicSalary.min),
+    maximumMonthlySalary: String(latest.monthlyBasicSalary.max),
+  }
+}
+
+export function parseFallbackPagIbigData(rows, year = 2025) {
+  if (!Array.isArray(rows) || rows.length === 0) {
+    throw new Error('Fallback Pag-IBIG dataset is empty')
+  }
+
+  const lowIncome = rows.find((row) => row.rate.employee === 1)
+  const standard = rows.find((row) => row.rate.employee === 2)
+  if (!lowIncome || !standard) {
+    throw new Error('Fallback Pag-IBIG dataset is missing employee rates')
+  }
+
+  const maximumMonthlyCompensation = Math.max(
+    ...rows.map((row) => Number(row.monthlySalary.max)),
+  )
+  const standardEmployeeRate = Number(standard.rate.employee) / 100
+
+  return {
+    effectiveDate: `${year}-01-01`,
+    lowIncomeCeiling: String(lowIncome.monthlySalary.max),
+    lowIncomeEmployeeRate: String(Number(lowIncome.rate.employee) / 100),
+    standardEmployeeRate: String(standardEmployeeRate),
+    maximumMonthlyCompensation: String(maximumMonthlyCompensation),
+    maximumEmployeeShare: String(
+      maximumMonthlyCompensation * standardEmployeeRate,
+    ),
+  }
+}
+
+function fallbackUrl(provider, commit, datasetPath) {
+  return `https://raw.githubusercontent.com/${provider.repository}/${commit}/${datasetPath}`
+}
+
+async function resolveFallbackDatasetPaths(provider, commit, fetchImpl) {
+  const resolved = {}
+  for (const [agency, config] of Object.entries(provider.datasets)) {
+    if (config.path) {
+      resolved[agency] = { path: config.path, year: null }
+      continue
+    }
+
+    const response = await fetchImpl(
+      `https://api.github.com/repos/${provider.repository}/contents/${config.directory}?ref=${commit}`,
+      {
+        headers: {
+          Accept: 'application/vnd.github+json',
+          'User-Agent': 'mytakehome-ph-data-maintenance',
+        },
+      },
+    )
+    if (!response.ok) {
+      throw new Error(`Fallback ${agency} directory unavailable (${response.status})`)
+    }
+
+    const pattern = new RegExp(config.pattern)
+    const matches = (await response.json())
+      .map((entry) => {
+        const match = pattern.exec(entry.name)
+        return match
+          ? { path: entry.path, year: Number(match[1]) }
+          : null
+      })
+      .filter(Boolean)
+      .sort((left, right) => right.year - left.year)
+    if (matches.length === 0) {
+      throw new Error(`Fallback ${agency} directory has no matching yearly dataset`)
+    }
+    resolved[agency] = matches[0]
+  }
+
+  return resolved
+}
+
+async function fetchJsonSource(url, fetchImpl) {
+  const response = await fetchImpl(url, {
+    headers: { Accept: 'application/json' },
+    signal: AbortSignal.timeout(30000),
+  })
+  if (!response.ok) {
+    throw new Error(`Fallback source unavailable: ${url} (${response.status})`)
+  }
+
+  const text = await response.text()
+  return {
+    data: JSON.parse(text),
+    hash: createHash('sha256').update(text).digest('hex'),
+  }
+}
+
+export async function fetchFallbackProvider(provider, fetchImpl = fetch) {
+  if (
+    provider?.repository !== 'jkrmarmol/govph-contributions'
+    || provider?.ref !== 'main'
+  ) {
+    throw new Error('Fallback provider is not an approved repository and branch')
+  }
+
+  const commitResponse = await fetchImpl(
+    `https://api.github.com/repos/${provider.repository}/commits/${provider.ref}`,
+    {
+      headers: {
+        Accept: 'application/vnd.github+json',
+        'User-Agent': 'mytakehome-ph-data-maintenance',
+      },
+    },
+  )
+  if (!commitResponse.ok) {
+    throw new Error(`Fallback provider revision unavailable (${commitResponse.status})`)
+  }
+  const commitPayload = await commitResponse.json()
+  const commit = commitPayload.sha
+  if (!/^[a-f0-9]{40}$/.test(commit)) {
+    throw new Error('Fallback provider returned an invalid revision')
+  }
+
+  const datasetPaths = await resolveFallbackDatasetPaths(
+    provider,
+    commit,
+    fetchImpl,
+  )
+  const entries = await Promise.all(
+    Object.entries(datasetPaths).map(async ([agency, dataset]) => {
+      const url = fallbackUrl(provider, commit, dataset.path)
+      const source = await fetchJsonSource(url, fetchImpl)
+      return [agency, { ...source, url, year: dataset.year }]
+    }),
+  )
+  const sources = Object.fromEntries(entries)
+
+  return {
+    data: {
+      sss: parseFallbackSssData(sources.sss.data, sources.sss.year),
+      philHealth: parseFallbackPhilHealthData(sources.philHealth.data),
+      pagIbig: parseFallbackPagIbigData(
+        sources.pagIbig.data,
+        sources.pagIbig.year,
+      ),
+    },
+    hashes: Object.fromEntries(
+      Object.values(sources).map((source) => [
+        source.url,
+        source.hash,
+      ]),
+    ),
+    urls: Object.fromEntries(
+      Object.entries(sources).map(([agency, source]) => [agency, source.url]),
+    ),
+    revision: commit,
+  }
+}
+
+export async function inspectOfficialSources(sources, fetchImpl = fetch) {
+  const entries = await Promise.all(sources.map(async (source) => {
+    try {
+      const response = await fetchImpl(source.url, {
+        redirect: 'follow',
+        signal: AbortSignal.timeout(30000),
+      })
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`)
+      }
+
+      const bytes = new Uint8Array(await response.arrayBuffer())
+      const body = new TextDecoder().decode(bytes.slice(0, 4096))
+      if (/request rejected|checking your browser|captcha/i.test(body)) {
+        throw new Error('official page is bot-protected or blocked')
+      }
+
+      return {
+        agency: source.agency,
+        hash: source.hashable
+          ? createHash('sha256').update(bytes).digest('hex')
+          : createHash('sha256')
+            .update(`${source.agency}:reachable:${source.url}`)
+            .digest('hex'),
+        url: source.url,
+        degraded: source.extractable
+          ? null
+          : 'official page is monitor-only; structured rules are unavailable',
+      }
+    } catch (error) {
+      return {
+        agency: source.agency,
+        hash: null,
+        url: source.url,
+        degraded: error instanceof Error ? error.message : String(error),
+      }
+    }
+  }))
+
+  return {
+    hashes: Object.fromEntries(
+      entries.filter((entry) => entry.hash).map((entry) => [
+        entry.url,
+        entry.hash,
+      ]),
+    ),
+    degraded: entries
+      .filter((entry) => entry.degraded)
+      .map(({ agency, url, degraded }) => ({ agency, url, reason: degraded })),
+  }
+}
+
+export function buildAutomaticCandidate(current, fallbackProvider) {
+  const todayParts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Manila',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date())
+  const datePart = (type) => todayParts.find((part) => part.type === type)?.value
+  const today = `${datePart('year')}-${datePart('month')}-${datePart('day')}`
+  const parsedData = fallbackProvider.data
+  const changedAgencies = ['sss', 'philHealth', 'pagIbig'].filter(
+    (agency) => JSON.stringify(current.data[agency]) !== JSON.stringify(parsedData[agency]),
+  )
+
+  if (changedAgencies.length === 0) {
+    return null
+  }
+
+  return {
+    ...structuredClone(current),
+    version: today.replaceAll('-', '.'),
+    publishedAt: today,
+    changeSummary: `Updated ${changedAgencies.join(', ')} from pinned structured fallback data after official structured extraction was unavailable.`,
+    data: {
+      ...current.data,
+      ...parsedData,
+    },
+  }
 }
 
 export async function publishCandidateDataset({
@@ -250,6 +557,7 @@ export async function publishCandidateDataset({
     version: published.version,
     effectiveDate: published.effectiveDate,
     sources: published.sources,
+    fallbackSources: published.fallbackSources ?? null,
     changeSummary: published.changeSummary,
     previousVersion: published.previousVersion,
   }
@@ -309,39 +617,87 @@ async function runCli() {
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8'))
   const previousState = JSON.parse(await readFile(sourceStatePath, 'utf8'))
 
-  let nextState
+  let official
+  let fallback
   try {
-    nextState = await downloadSourceHashes(manifest.sources)
+    official = await inspectOfficialSources(manifest.sources)
   } catch (error) {
-    console.error(error instanceof Error ? error.message : String(error))
+    throw new Error(`Official source inspection failed: ${error.message}`)
+  }
+
+  try {
+    fallback = await fetchFallbackProvider(manifest.fallbackProvider)
+  } catch (error) {
+    throw new Error(`Structured fallback unavailable: ${error.message}`)
+  }
+
+  const nextState = {
+    ...official.hashes,
+    ...fallback.hashes,
+    'fallback-provider-revision': fallback.revision,
+  }
+  const sourceChanges = detectSourceChanges(previousState.sources ?? {}, nextState)
+  const candidate = buildAutomaticCandidate(
+    JSON.parse(await readFile(latestPath, 'utf8')),
+    fallback,
+  )
+
+  for (const source of official.degraded) {
+    console.log(
+      `::warning title=Official ${source.agency} source degraded::${source.url}: ${source.reason}. Last-known-valid data retained unless validated fallback data is available.`,
+    )
+  }
+
+  if (!candidate) {
+    await writeFile(
+      sourceStatePath,
+      `${JSON.stringify({
+        sources: nextState,
+        degradedOfficialSources: official.degraded,
+      }, null, 2)}\n`,
+      'utf8',
+    )
+    console.log('No validated payroll rule changes detected.')
+    if (sourceChanges.length > 0) {
+      console.log(`Source snapshots updated: ${sourceChanges.join(', ')}`)
+    }
     return
   }
 
-  const changes = detectSourceChanges(previousState.sources ?? {}, nextState)
-  if (changes.length === 0) {
-    console.log('No official source changes detected.')
-    return
+  candidate.fallbackSources = {
+    provider: manifest.fallbackProvider.name,
+    repository: manifest.fallbackProvider.repository,
+    revision: fallback.revision,
+    urls: fallback.urls,
   }
-
-  const candidatePath = process.env.PAYROLL_DATA_CANDIDATE
-  if (!candidatePath) {
-    console.log(`Official source changes detected: ${changes.join(', ')}`)
-    console.log('No validated candidate dataset was provided; production data unchanged.')
-    return
+  const monitoredSources = Object.fromEntries(
+    manifest.sources.map((source) => [source.agency, source]),
+  )
+  candidate.sources = {
+    bir: { ...candidate.sources.bir, url: monitoredSources.BIR.url },
+    sss: { ...candidate.sources.sss, url: monitoredSources.SSS.url },
+    gsis: { ...candidate.sources.gsis, url: monitoredSources.GSIS.url },
+    philHealth: {
+      ...candidate.sources.philHealth,
+      url: monitoredSources.PhilHealth.url,
+    },
+    pagIbig: {
+      ...candidate.sources.pagIbig,
+      url: monitoredSources['Pag-IBIG'].url,
+    },
   }
+  candidate.changeSummary = `${candidate.changeSummary} Fallback revision: ${fallback.revision}.`
+  candidate.previousVersion = JSON.parse(await readFile(latestPath, 'utf8')).version
 
-  const candidate = JSON.parse(await readFile(path.resolve(candidatePath), 'utf8'))
   const validation = validateCandidate(candidate)
   if (!validation.valid) {
     throw new Error(`Invalid payroll dataset: ${validation.errors.join('; ')}`)
   }
 
   const fallbackBackup = await readFile(fallbackPath, 'utf8')
-  const latestBackup = await readFile(latestPath, 'utf8')
   const candidateJson = `${JSON.stringify(candidate, null, 2)}\n`
 
   await writeFile(fallbackPath, candidateJson, 'utf8')
-  await writeFile(latestPath, candidateJson, 'utf8')
 
   const npmCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm'
   const testResult = spawnSync(
@@ -355,11 +711,11 @@ async function runCli() {
 
   if (testResult.status !== 0 || buildResult?.status !== 0) {
     await writeFile(fallbackPath, fallbackBackup, 'utf8')
-    await writeFile(latestPath, latestBackup, 'utf8')
     throw new Error('Candidate failed regression tests or production build')
   }
 
   try {
+    await writeFile(fallbackPath, fallbackBackup, 'utf8')
     const published = await publishCandidateDataset({
       candidate,
       latestPath,
@@ -370,13 +726,15 @@ async function runCli() {
 
     await writeFile(
       sourceStatePath,
-      `${JSON.stringify({ sources: nextState }, null, 2)}\n`,
+      `${JSON.stringify({
+        sources: nextState,
+        degradedOfficialSources: official.degraded,
+      }, null, 2)}\n`,
       'utf8',
     )
     console.log(`Published payroll dataset ${published.version}.`)
   } catch (error) {
     await writeFile(fallbackPath, fallbackBackup, 'utf8')
-    await writeFile(latestPath, latestBackup, 'utf8')
     throw error
   }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fallbackDataset as fallbackData } from '@/data/fallbackData'
+import { payrollFixture as fallbackData } from '@/tests/payrollFixture'
 import { calculateWithholdingTax } from './withholdingTax'
 
 describe('BIR monthly withholding tax', () => {

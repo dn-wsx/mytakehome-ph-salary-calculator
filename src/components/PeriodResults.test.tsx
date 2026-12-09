@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { fallbackDataset as fallbackData } from '@/data/fallbackData'
+import { payrollFixture as fallbackData } from '@/tests/payrollFixture'
 import { calculateSalary } from '@/calculations/salary'
 import { PeriodResults } from './PeriodResults'
 
@@ -21,13 +21,13 @@ describe('PeriodResults', () => {
     expect(screen.getByText('Semi-monthly')).toBeInTheDocument()
     expect(screen.getByText('Daily')).toBeInTheDocument()
     expect(screen.getByText('Hourly')).toBeInTheDocument()
-    expect(screen.getAllByText('₱41,341.67').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('₱41,591.67').length).toBeGreaterThan(0)
     expect(screen.queryByText('Estimated pay')).not.toBeInTheDocument()
 
     const grossValue = screen.getByText('₱50,000.00')
     expect(grossValue.className).toContain('text-xl')
 
-    const netValue = screen.getAllByText('₱41,341.67')[0]
+    const netValue = screen.getAllByText('₱41,591.67')[0]
     expect(netValue.className).toContain('text-xl')
     expect(netValue.className).toContain('dark:text-emerald-300')
 

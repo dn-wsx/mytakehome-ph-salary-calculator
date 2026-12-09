@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fallbackDataset as fallbackData } from '@/data/fallbackData'
+import { payrollFixture as fallbackData } from '@/tests/payrollFixture'
 import {
   calculatePagIbigEmployeeShare,
   calculatePhilHealthEmployeeShare,
@@ -16,11 +16,11 @@ describe('SSS employee share', () => {
   })
 
   it('includes MPF at the 20,000-peso salary credit threshold', () => {
-    expect(calculateSssEmployeeShare('20000', fallbackData.data.sss).toFixed(2)).toBe('1200.00')
+    expect(calculateSssEmployeeShare('20000', fallbackData.data.sss).toFixed(2)).toBe('1000.00')
   })
 
   it('uses the maximum salary credit at 35,000 pesos and above', () => {
-    expect(calculateSssEmployeeShare('40000', fallbackData.data.sss).toFixed(2)).toBe('2100.00')
+    expect(calculateSssEmployeeShare('40000', fallbackData.data.sss).toFixed(2)).toBe('1750.00')
   })
 })
 
@@ -47,7 +47,7 @@ describe('Pag-IBIG employee share', () => {
     expect(calculatePagIbigEmployeeShare('3000', fallbackData.data.pagIbig).toFixed(2)).toBe('60.00')
   })
 
-  it('caps employee contributions at 100 pesos', () => {
-    expect(calculatePagIbigEmployeeShare('10000', fallbackData.data.pagIbig).toFixed(2)).toBe('100.00')
+  it('caps employee contributions at 200 pesos', () => {
+    expect(calculatePagIbigEmployeeShare('10000', fallbackData.data.pagIbig).toFixed(2)).toBe('200.00')
   })
 })

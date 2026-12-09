@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fallbackDataset as fallbackData } from '@/data/fallbackData'
+import { payrollFixture as fallbackData } from '@/tests/payrollFixture'
 import { calculateSalary } from './salary'
 
 describe('salary calculation pipeline', () => {
@@ -14,11 +14,11 @@ describe('salary calculation pipeline', () => {
     )
 
     expect(result.taxableGrossIncome.toFixed(2)).toBe('50000.00')
-    expect(result.sss.toFixed(2)).toBe('2100.00')
+    expect(result.sss.toFixed(2)).toBe('1750.00')
     expect(result.philHealth.toFixed(2)).toBe('1250.00')
-    expect(result.pagIbig.toFixed(2)).toBe('100.00')
+    expect(result.pagIbig.toFixed(2)).toBe('200.00')
     expect(result.withholdingTax.toFixed(2)).toBe('5208.33')
-    expect(result.netPay.toFixed(2)).toBe('41341.67')
+    expect(result.netPay.toFixed(2)).toBe('41591.67')
   })
 
   it('includes taxable and non-taxable allowances once', () => {
@@ -35,7 +35,7 @@ describe('salary calculation pipeline', () => {
     expect(result.nonTaxableAllowances.toFixed(2)).toBe('2000.00')
     expect(result.taxableGrossIncome.toFixed(2)).toBe('53000.00')
     expect(result.totalCompensation.toFixed(2)).toBe('55000.00')
-    expect(result.netPay.toFixed(2)).toBe('45666.67')
+    expect(result.netPay.toFixed(2)).toBe('45916.67')
   })
 
   it('uses gross salary alone for zero allowance entries', () => {
@@ -65,7 +65,7 @@ describe('salary calculation pipeline', () => {
     expect(result.sss.toFixed(2)).toBe('0.00')
     expect(result.gsis.toFixed(2)).toBe('4500.00')
     expect(result.mandatoryContributionLabel).toBe('GSIS employee share')
-    expect(result.netPay.toFixed(2)).toBe('38941.67')
+    expect(result.netPay.toFixed(2)).toBe('38841.67')
   })
 
   it('rejects a negative gross salary', () => {

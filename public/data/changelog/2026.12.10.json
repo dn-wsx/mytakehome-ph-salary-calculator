@@ -1,0 +1,48 @@
+{
+  "version": "2026.12.10",
+  "effectiveDate": "2026-01-01",
+  "sources": {
+    "bir": {
+      "agency": "BIR",
+      "name": "BIR withholding tax information",
+      "url": "https://www.bir.gov.ph/tax-info-details",
+      "effectiveDate": "2023-01-01"
+    },
+    "sss": {
+      "agency": "SSS",
+      "name": "SSS contribution schedule effective January 2025",
+      "url": "https://www.sss.gov.ph/sss-contribution-table/",
+      "effectiveDate": "2025-01-01"
+    },
+    "gsis": {
+      "agency": "GSIS",
+      "name": "GSIS premium contribution rate",
+      "url": "https://www.gsis.gov.ph/",
+      "effectiveDate": "2026-01-01"
+    },
+    "philHealth": {
+      "agency": "PhilHealth",
+      "name": "PhilHealth contribution circular directory",
+      "url": "https://www.philhealth.gov.ph/circulars/",
+      "effectiveDate": "2024-01-01"
+    },
+    "pagIbig": {
+      "agency": "Pag-IBIG",
+      "name": "Pag-IBIG Fund official website",
+      "url": "https://www.pagibigfund.gov.ph/",
+      "effectiveDate": "2024-01-01"
+    }
+  },
+  "fallbackSources": {
+    "provider": "govph-contributions",
+    "repository": "jkrmarmol/govph-contributions",
+    "revision": "c8268c4d27e6b61187f91e1ad5c39e24cca86173",
+    "urls": {
+      "sss": "https://raw.githubusercontent.com/jkrmarmol/govph-contributions/c8268c4d27e6b61187f91e1ad5c39e24cca86173/src/data/sss/sss_2025.json",
+      "philHealth": "https://raw.githubusercontent.com/jkrmarmol/govph-contributions/c8268c4d27e6b61187f91e1ad5c39e24cca86173/src/data/philhealth/philhealth.json",
+      "pagIbig": "https://raw.githubusercontent.com/jkrmarmol/govph-contributions/c8268c4d27e6b61187f91e1ad5c39e24cca86173/src/data/pagibig/pagibig_2025.json"
+    }
+  },
+  "changeSummary": "Updated sss, philHealth, pagIbig from pinned structured fallback data after official structured extraction was unavailable. Fallback revision: c8268c4d27e6b61187f91e1ad5c39e24cca86173.",
+  "previousVersion": "2026.11.27"
+}

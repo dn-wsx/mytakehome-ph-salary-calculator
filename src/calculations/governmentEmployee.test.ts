@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import fallbackData from '@/data/fallback/latest.json'
+import { payrollFixture as fallbackData } from '@/tests/payrollFixture'
 import { calculateGsisEmployeeShare } from './contributions'
 
 describe('Government employee GSIS share', () => {

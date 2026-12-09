@@ -158,6 +158,16 @@ const payrollDatasetSchema = z.object({
   }),
   changeSummary: z.string().min(1),
   previousVersion: z.string().regex(/^\d{4}\.\d{2}\.\d{2}$/).nullable(),
+  fallbackSources: z.object({
+    provider: z.string().min(1),
+    repository: z.string().min(1),
+    revision: z.string().regex(/^[a-f0-9]{40}$/),
+    urls: z.object({
+      sss: z.url(),
+      philHealth: z.url(),
+      pagIbig: z.url(),
+    }),
+  }).optional(),
   data: z.object({
     bir: z.object({
       effectiveDate: isoDate,
@@ -169,6 +179,7 @@ const payrollDatasetSchema = z.object({
       minimumSalaryCredit: nonNegativeDecimal,
       maximumSalaryCredit: nonNegativeDecimal,
       salaryCreditStep: nonNegativeDecimal,
+      regularSalaryCreditMaximum: nonNegativeDecimal,
       regularEmployeeRate: decimalString.refine(
         (value) => new Decimal(value).gte(0) && new Decimal(value).lte(1),
       ),

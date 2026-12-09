@@ -10,6 +10,7 @@ export interface SssData {
   minimumSalaryCredit: string
   maximumSalaryCredit: string
   salaryCreditStep: string
+  regularSalaryCreditMaximum: string
   regularEmployeeRate: string
   mpfEmployeeRate: string
   mpfStartSalaryCredit: string
@@ -64,6 +65,12 @@ export interface PayrollDataset {
   }
   changeSummary: string
   previousVersion: string | null
+  fallbackSources?: {
+    provider: string
+    repository: string
+    revision: string
+    urls: Record<'sss' | 'philHealth' | 'pagIbig', string>
+  }
   data: {
     bir: BirData
     sss: SssData
